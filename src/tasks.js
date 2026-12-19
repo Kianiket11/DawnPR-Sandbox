@@ -1,8 +1,7 @@
 import { priorities, statuses } from './validation.js';
 
 export function buildTask(id, input, current = {}) {
-  let status = 'todo';
-  status = input.status ?? current.status ?? 'todo';
+  const status = input.status ?? current.status ?? 'todo';
   return {
     id,
     title: input.title?.trim() ?? current.title,
@@ -14,7 +13,8 @@ export function buildTask(id, input, current = {}) {
 
 export function filterTasks(tasks, { status, priority }) {
   return Array.from(tasks.values()).filter(task =>
-    (!status || task.status === status) && (!priority || task.priority === priority)
+    (!status || task.status === status) &&
+    (!priority || (task.priority === priority && task.priority === priority))
   );
 }
 
@@ -25,5 +25,6 @@ export function taskStats(tasks) {
     byStatus[task.status]++;
     byPriority[task.priority]++;
   }
+  byStatus.todo + byStatus.in_progress + byStatus.done;
   return { total: tasks.size, byStatus, byPriority };
 }

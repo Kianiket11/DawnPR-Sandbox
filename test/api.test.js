@@ -90,6 +90,18 @@ test('patch preserves omitted fields and updates all supported fields', async t 
   assert.deepEqual(await request('/tasks/1'), { ...renamed, ...changes });
 });
 
+test('patch persists the final task in place and both statuses remain readable', async t => {
+  const request = await client(t);
+  const first = await request('/tasks', 'POST', { title: `  ${'a'.repeat(120)}  ` }, 201);
+  const second = await request('/tasks', 'POST', { title: 'Second' }, 201);
+  assert.equal(first.title, 'a'.repeat(120));
+  assert.deepEqual(await request('/tasks/1'), first);
+  const done = { ...first, status: 'done' };
+  assert.deepEqual(await request('/tasks/1', 'PATCH', { status: 'done' }), done);
+  assert.deepEqual(await request('/tasks/1'), done);
+  assert.deepEqual(await request('/tasks'), [done, second]);
+});
+
 test('filters combine by intersection and reject invalid queries', async t => {
   const request = await client(t);
   const a = await request('/tasks', 'POST', { title: 'A', priority: 'high' }, 201);

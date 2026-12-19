@@ -1,14 +1,20 @@
 # Maintainability evaluation fixtures
 
-**Detection status for all six fixtures: pending independent SonarQube analysis.** Rule IDs are candidates, not confirmed findings. Analyzer versions and active quality profiles may differ. Each fixture is in application code; test names refer to `test/api.test.js`.
+## V1 historical result
 
-| ID | Source and function | Deliberate issue | Behavior to preserve | Regression tests | Candidate rule |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `src/validation.js` · `isValidTitle` | An if/return pair converts a boolean condition to literal true or false. | Accept strings of trimmed length 1–120; reject blank, oversized and non-string titles. | `create trims title, applies defaults and isolates applications`; `rejects invalid fields on create and patch without partial writes` | S1126 |
-| 2 | `src/validation.js` · `validateTask` | Nested conditions separately check description presence and validity. | Allow omission and empty strings; reject non-strings and more than 2,000 characters. | `rejects invalid fields on create and patch without partial writes`; `patch preserves omitted fields and updates all supported fields` | S1066 |
-| 3 | `src/validation.js` · `validateFilters` | Invalid status and priority branches return identical error messages. | Either invalid filter returns the same 400 error; valid filters intersect. | `filters combine by intersection and reject invalid queries` | S1871 |
-| 4 | `src/tasks.js` · `buildTask` | The initial status assignment is overwritten before use. | Prefer supplied status, then existing status, then `todo` for new tasks. | `create trims title, applies defaults and isolates applications`; `patch preserves omitted fields and updates all supported fields` | S1854 |
-| 5 | `src/app.js` · `getTask` | An unnecessary `else` follows the missing-task return. | Return the requested task or a JSON 404. | `create trims title, applies defaults and isolates applications`; `delete removes a task and missing IDs return 404` | No specific rule assumed |
-| 6 | `src/app.js` · `deleteTask` | The boolean result of `Map.delete` is compared explicitly with `false`. | Successful deletion returns an empty 204; repeating it returns 404. | `delete removes a task and missing IDs return 404` | S1125 |
+SonarQube Cloud detected **zero findings** for the six V1 fixtures. V2 replaces those patterns in the same application code.
 
-Run `npm test` and `npm run coverage` before and after a repair. Compare HTTP behavior and use independent analysis to establish which findings were detected and resolved. Coverage alone does not establish detection.
+## V2 inventory
+
+**Detection status: pending independent SonarQube Cloud analysis for all six fixtures.** The rule IDs below identify the intended checks, not confirmed findings. Regression test names refer to `test/api.test.js`.
+
+| Rule | Source location | Intentional issue | Expected behavior | Regression tests |
+| --- | --- | --- | --- | --- |
+| `javascript:S3923` | `src/app.js:33-37` · `getTask` | Both branches of the complete status check return the same JSON response. | Return the stored task regardless of status; missing IDs still return 404. | `patch persists the final task in place and both statuses remain readable`; `delete removes a task and missing IDs return 404` |
+| `javascript:S1764` | `src/tasks.js:17` · `filterTasks` | Both operands of `&&` compare the task priority with the requested priority. | Match priority once in effect and intersect it with the optional status filter. | `filters combine by intersection and reject invalid queries` |
+| `javascript:S2201` | `src/validation.js:7` · `isValidTitle` | The first `trim()` result is discarded; the second supplies the length. | Accept only strings with 1–120 characters after trimming. | `rejects invalid fields on create and patch without partial writes`; `patch persists the final task in place and both statuses remain readable` |
+| `javascript:S1862` | `src/validation.js:42-46` · `validateFilters` | The `else if` repeats the invalid-filter condition and cannot run. | Invalid status or priority returns 400 with `Invalid status or priority filter`; unknown keys still fail separately. | `filters combine by intersection and reject invalid queries` |
+| `javascript:S905` | `src/tasks.js:28` · `taskStats` | A standalone sum of status counts has no side effects. | Report the collection size and counts for every status and priority, including zero counts. | `stats count current tasks including empty groups` |
+| `javascript:S4143` | `src/app.js:46-47` · `PATCH /tasks/:id` | Two consecutive `Map.set` calls write the same key; the updated task replaces the first write before any read. | Persist only the final task, preserving omitted fields and list order. | `patch persists the final task in place and both statuses remain readable`; `patch preserves omitted fields and updates all supported fields` |
+
+Run `npm test` and `npm run coverage` before and after repairs to check behavior. Compare independent analysis results against the inventory to measure detection; passing tests and coverage do not establish rule detection.

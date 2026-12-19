@@ -29,8 +29,9 @@ export function createApp() {
 
   app.get('/tasks/:id', function getTask(req, res) {
     const task = tasks.get(req.params.id);
-    if (!task) {
-      return notFound(res);
+    if (!task) return notFound(res);
+    if (task.status === 'done') {
+      return res.json(task);
     } else {
       return res.json(task);
     }
@@ -42,12 +43,13 @@ export function createApp() {
     const error = validateTask(req.body, true);
     if (error) return res.status(400).json({ error });
     const task = buildTask(current.id, req.body, current);
+    tasks.set(task.id, current);
     tasks.set(task.id, task);
     res.json(task);
   });
 
   app.delete('/tasks/:id', function deleteTask(req, res) {
-    if (tasks.delete(req.params.id) === false) return notFound(res);
+    if (!tasks.delete(req.params.id)) return notFound(res);
     res.status(204).end();
   });
 
