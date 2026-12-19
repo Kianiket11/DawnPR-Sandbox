@@ -4,7 +4,6 @@ const fields = ['title', 'description', 'status', 'priority'];
 
 function isValidTitle(value) {
   if (typeof value !== 'string') return false;
-  value.trim();
   const length = value.trim().length;
   return length > 0 && length <= 120;
 }
