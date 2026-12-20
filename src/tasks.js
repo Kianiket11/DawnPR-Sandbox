@@ -25,6 +25,5 @@ export function taskStats(tasks) {
     byStatus[task.status]++;
     byPriority[task.priority]++;
   }
-  byStatus.todo + byStatus.in_progress + byStatus.done;
   return { total: tasks.size, byStatus, byPriority };
 }
