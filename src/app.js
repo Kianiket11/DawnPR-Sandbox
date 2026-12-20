@@ -30,11 +30,8 @@ export function createApp() {
   app.get('/tasks/:id', function getTask(req, res) {
     const task = tasks.get(req.params.id);
     if (!task) return notFound(res);
-    if (task.status === 'done') {
-      return res.json(task);
-    } else {
-      return res.json(task);
-    }
+    void (task.status === 'done');
+    return res.json(task);
   });
 
   app.patch('/tasks/:id', json, (req, res) => {
